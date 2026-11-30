@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use OpenApi\Spec as OA;
 
 class AuthController extends Controller
 {
@@ -17,6 +18,45 @@ class AuthController extends Controller
      * POST /api/login
      * { "email": "...", "password": "...", "device_name": "..." }
      */
+    #[OA\Operation(
+        method: 'post',
+        path: '/login',
+        operationId: 'login',
+        summary: 'Iniciar sesión y obtener un token Sanctum',
+        tags: ['Autenticación'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/json',
+                schema: new OA\Schema(
+                    type: 'object',
+                    required: ['email', 'password'],
+                    properties: [
+                        new OA\Property(property: 'email', schema: new OA\Schema(type: 'string', format: 'email')),
+                        new OA\Property(property: 'password', schema: new OA\Schema(type: 'string', format: 'password')),
+                        new OA\Property(property: 'device_name', schema: new OA\Schema(type: 'string', nullable: true, maxLength: 255)),
+                    ]
+                )
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Token creado correctamente',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/LoginResponse'))
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Cuenta suspendida o correo sin verificar',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/ErrorResponse'))
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Credenciales inválidas o datos de entrada no válidos',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/ErrorResponse'))
+            ),
+        ]
+    )]
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
@@ -66,6 +106,26 @@ class AuthController extends Controller
      *
      * GET /api/user (auth:sanctum)
      */
+    #[OA\Operation(
+        method: 'get',
+        path: '/user',
+        operationId: 'getAuthenticatedUser',
+        summary: 'Consultar el usuario del token',
+        tags: ['Autenticación'],
+        security: [new OA\Security\Requirement(scheme: 'bearerAuth')],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Usuario autenticado',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/UserSummary'))
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Token ausente o inválido',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/ErrorResponse'))
+            ),
+        ]
+    )]
     public function user(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -86,6 +146,26 @@ class AuthController extends Controller
      *
      * POST /api/logout (auth:sanctum)
      */
+    #[OA\Operation(
+        method: 'post',
+        path: '/logout',
+        operationId: 'logout',
+        summary: 'Cerrar sesión y revocar el token actual',
+        tags: ['Autenticación'],
+        security: [new OA\Security\Requirement(scheme: 'bearerAuth')],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Sesión cerrada',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/ApiMessage'))
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Token ausente o inválido',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/ErrorResponse'))
+            ),
+        ]
+    )]
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();

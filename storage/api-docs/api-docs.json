@@ -1,0 +1,642 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "TutorMatch API",
+        "description": "API REST de TutorMatch. Los endpoints protegidos usan tokens Bearer de Laravel Sanctum.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "API TutorMatch"
+        }
+    ],
+    "paths": {
+        "/login": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Iniciar sesión y obtener un token Sanctum",
+                "description": "Login por API: devuelve un token Sanctum.\n\nPOST /api/login\n{ \"email\": \"...\", \"password\": \"...\", \"device_name\": \"...\" }",
+                "operationId": "login",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "device_name": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Token creado correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoginResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Cuenta suspendida o correo sin verificar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Credenciales inválidas o datos de entrada no válidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/user": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Consultar el usuario del token",
+                "description": "Usuario autenticado por el token.\n\nGET /api/user (auth:sanctum)",
+                "operationId": "getAuthenticatedUser",
+                "responses": {
+                    "200": {
+                        "description": "Usuario autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSummary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente o inválido",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/logout": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Cerrar sesión y revocar el token actual",
+                "description": "Logout: revoca SOLO el token usado en la petición.\n\nPOST /api/logout (auth:sanctum)",
+                "operationId": "logout",
+                "responses": {
+                    "200": {
+                        "description": "Sesión cerrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiMessage"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente o inválido",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/materias": {
+            "get": {
+                "tags": [
+                    "Materias"
+                ],
+                "summary": "Listar materias activas",
+                "description": "GET /api/materias\n\nSolo materias activas. Parámetro opcional: ?q=texto",
+                "operationId": "listMaterias",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Filtra por nombre o descripción",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Materias encontradas",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MateriaList"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/materias/{id}": {
+            "get": {
+                "tags": [
+                    "Materias"
+                ],
+                "summary": "Consultar una materia activa",
+                "description": "GET /api/materias/{id}",
+                "operationId": "showMateria",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Materia encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MateriaResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Materia no encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tutores": {
+            "get": {
+                "tags": [
+                    "Tutores"
+                ],
+                "summary": "Listar tutores aprobados",
+                "description": "GET /api/tutores\n\nFiltros opcionales: materia_id, precio_max, calificacion_min, dia_semana.",
+                "operationId": "listTutores",
+                "parameters": [
+                    {
+                        "name": "materia_id",
+                        "in": "query",
+                        "description": "Filtra por identificador de materia",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "precio_max",
+                        "in": "query",
+                        "description": "Precio máximo por hora",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "calificacion_min",
+                        "in": "query",
+                        "description": "Calificación mínima (0 a 5)",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 5
+                        }
+                    },
+                    {
+                        "name": "dia_semana",
+                        "in": "query",
+                        "description": "Día de disponibilidad (1 a 7)",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 7
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Página de resultados",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tutores encontrados",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TutorList"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Filtros no válidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tutores/{id}": {
+            "get": {
+                "tags": [
+                    "Tutores"
+                ],
+                "summary": "Consultar un tutor aprobado",
+                "description": "GET /api/tutores/{id}",
+                "operationId": "showTutor",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tutor encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TutorResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Tutor no encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ErrorResponse": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "Materia": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "descripcion": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "icono": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "MateriaList": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Materia"
+                        }
+                    }
+                }
+            },
+            "MateriaResource": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/Materia"
+                    }
+                }
+            },
+            "UserSummary": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "apellido": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "rol": {
+                        "type": "string"
+                    },
+                    "estado": {
+                        "type": "string"
+                    },
+                    "email_verified_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "LoginUser": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "apellido": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "rol": {
+                        "type": "string"
+                    }
+                }
+            },
+            "LoginResponse": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "token_type": {
+                        "type": "string",
+                        "example": "Bearer"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/LoginUser"
+                    }
+                }
+            },
+            "ApiMessage": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
+            "TutorMateria": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Disponibilidad": {
+                "type": "object",
+                "properties": {
+                    "dia_semana": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 7
+                    },
+                    "hora_inicio": {
+                        "type": "string"
+                    },
+                    "hora_fin": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Tutor": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "nombre": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "apellido": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "foto": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "biografia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "universidad": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "carrera": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "precio_hora": {
+                        "type": "number"
+                    },
+                    "calificacion_promedio": {
+                        "type": "number"
+                    },
+                    "total_resenas": {
+                        "type": "integer"
+                    },
+                    "plan": {
+                        "type": "string"
+                    },
+                    "materias": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TutorMateria"
+                        }
+                    },
+                    "disponibilidades": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Disponibilidad"
+                        }
+                    }
+                }
+            },
+            "TutorPage": {
+                "type": "object",
+                "properties": {
+                    "current_page": {
+                        "type": "integer"
+                    },
+                    "per_page": {
+                        "type": "integer"
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "last_page": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "TutorList": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Tutor"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/TutorPage"
+                    }
+                }
+            },
+            "TutorResource": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/Tutor"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Sanctum"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Autenticación",
+            "description": "Autenticación"
+        },
+        {
+            "name": "Materias",
+            "description": "Materias"
+        },
+        {
+            "name": "Tutores",
+            "description": "Tutores"
+        }
+    ]
+}

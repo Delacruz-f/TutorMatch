@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Tutor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OpenApi\Spec as OA;
 
 class TutorController extends Controller
 {
@@ -14,6 +15,57 @@ class TutorController extends Controller
      *
      * Filtros opcionales: materia_id, precio_max, calificacion_min, dia_semana.
      */
+    #[OA\Operation(
+        method: 'get',
+        path: '/tutores',
+        operationId: 'listTutores',
+        summary: 'Listar tutores aprobados',
+        tags: ['Tutores'],
+        parameters: [
+            new OA\Parameter(
+                name: 'materia_id',
+                in: 'query',
+                description: 'Filtra por identificador de materia',
+                schema: new OA\Schema(type: 'integer', minimum: 1)
+            ),
+            new OA\Parameter(
+                name: 'precio_max',
+                in: 'query',
+                description: 'Precio máximo por hora',
+                schema: new OA\Schema(type: 'number', minimum: 0)
+            ),
+            new OA\Parameter(
+                name: 'calificacion_min',
+                in: 'query',
+                description: 'Calificación mínima (0 a 5)',
+                schema: new OA\Schema(type: 'number', minimum: 0, maximum: 5)
+            ),
+            new OA\Parameter(
+                name: 'dia_semana',
+                in: 'query',
+                description: 'Día de disponibilidad (1 a 7)',
+                schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 7)
+            ),
+            new OA\Parameter(
+                name: 'page',
+                in: 'query',
+                description: 'Página de resultados',
+                schema: new OA\Schema(type: 'integer', minimum: 1, default: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Tutores encontrados',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/TutorList'))
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Filtros no válidos',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/ErrorResponse'))
+            ),
+        ]
+    )]
     public function index(Request $request): JsonResponse
     {
         $request->validate([
@@ -69,6 +121,33 @@ class TutorController extends Controller
     /**
      * GET /api/tutores/{id}
      */
+    #[OA\Operation(
+        method: 'get',
+        path: '/tutores/{id}',
+        operationId: 'showTutor',
+        summary: 'Consultar un tutor aprobado',
+        tags: ['Tutores'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer', minimum: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Tutor encontrado',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/TutorResource'))
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Tutor no encontrado',
+                content: new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/ErrorResponse'))
+            ),
+        ]
+    )]
     public function show(int $id): JsonResponse
     {
         $tutor = Tutor::with(['user:id,nombre,apellido,foto,biografia', 'materias:id,nombre,slug', 'disponibilidades'])
