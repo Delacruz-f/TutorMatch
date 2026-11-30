@@ -8,6 +8,14 @@ Plataforma de tutorías con tres roles: **estudiante**, **tutor** y **administra
 - Reseñas, notificaciones, reportes PDF, sala de clases con Jitsi
 - API JSON mínima en `/api` (Sanctum)
 
+La documentación interactiva de la API está disponible en `/api/documentation` y describe
+los endpoints, parámetros, respuestas y autenticación Bearer. Para regenerar el esquema OpenAPI
+después de modificar sus atributos:
+
+```powershell
+php artisan l5-swagger:generate
+```
+
 ---
 
 ## 1. Requisitos
